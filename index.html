@@ -426,7 +426,7 @@
                 <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="2.2"/>
                 <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
               </svg>
-              <span id="micBtnText">Bolo / Tap to Speak</span>
+              <span id="micBtnText">Tap to Speak</span>
             </button>
 
             <div class="voice-controls">
@@ -441,15 +441,15 @@
               <label class="select-row">
                 <span>Voice language</span>
                 <select id="voiceLang">
-                  <option value="hi-IN" selected>Hindi / Hinglish (Mom &amp; Dad Friendly)</option>
-                  <option value="en-IN">English (India)</option>
+                  <option value="en-IN" selected>English (India)</option>
                   <option value="en-US">English (US)</option>
+                  <option value="hi-IN">Hindi / Hinglish</option>
                 </select>
               </label>
             </div>
 
             <div class="coach-context" id="coachContext">
-              <strong>Live context:</strong> Apna Sehat Plan calculate karein taki Dr. Pulse AI aapke exact targets yaad rakhe!
+              <strong>Live context:</strong> Calculate your Sehat Plan first so Dr. Pulse AI can tailor advice to your exact targets.
             </div>
           </div>
 
@@ -457,30 +457,30 @@
           <div class="card chat-card">
             <div class="chat-head">
               <div>
-                <h3>Dr. Pulse AI — Live Hindi Consultation</h3>
-                <span id="speechSupportNote">Apni problem aur age bataiye — end-to-end baat hogi.</span>
+                <h3>Dr. Pulse AI — Live Health Consultation</h3>
+                <span id="speechSupportNote">Share your symptoms or goals for personalized nutrition &amp; wellness guidance.</span>
               </div>
               <button type="button" class="btn-ghost" id="clearChatBtn">New Chat</button>
             </div>
 
             <div class="ai-busy-banner hidden" id="aiBusyBanner" role="alert">
               <span class="busy-dot"></span>
-              <span id="aiBusyText">Abhi AI busy hai — API key ki limit khatam ho gayi hai. Please thodi der baad try karein.</span>
+              <span id="aiBusyText">AI is currently busy — the API rate limit has been reached. Please try again shortly.</span>
               <button type="button" class="btn-ghost" id="dismissBusyBtn">OK</button>
             </div>
 
             <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
             <div class="prompt-chips" id="promptChips">
-              <button type="button" class="chip" data-prompt="Meri mummy ji ki age 62 hai aur unke ghutno me dard aur stiffness rehti hai. Kya karna chahiye aur kya khilayein?">Mom: Ghutno me dard (62y)</button>
-              <button type="button" class="chip" data-prompt="Mere papa ji ki age 65 hai, unko din bhar thakaan aur low energy lagti hai. Doctor ki tarah batao kya check karwayein aur diet kya ho?">Dad: Low energy (65y)</button>
-              <button type="button" class="chip" data-prompt="Mere aaj ke Sehat Plan ke hisaab se pure din ka simple Indian diet plan bana do.">Mera Indian diet plan</button>
-              <button type="button" class="chip" data-prompt="Parents ko raat ko gas aur acidity hoti hai, dinner me kya halka khana best rahega?">Gas &amp; acidity dinner</button>
-              <button type="button" class="chip" data-prompt="Neend acchi aane aur paani ki kami dur karne ke liye kya karein?">Sleep &amp; hydration</button>
+              <button type="button" class="chip" data-prompt="My mother is 62 years old and experiences knee pain and stiffness. What lifestyle steps and foods should we focus on?">Mom: Knee pain &amp; stiffness (62y)</button>
+              <button type="button" class="chip" data-prompt="My father is 65 years old and feels fatigued with low energy throughout the day. What checks and diet adjustments do you recommend?">Dad: Low energy &amp; fatigue (65y)</button>
+              <button type="button" class="chip" data-prompt="Create a simple, balanced full-day Indian diet plan based on my current Sehat Plan targets.">My Indian diet plan</button>
+              <button type="button" class="chip" data-prompt="My parents often experience bloating and acidity at night. What light dinner options work best?">Light dinner for acidity</button>
+              <button type="button" class="chip" data-prompt="What are practical daily habits to improve sleep quality and hydration for seniors?">Sleep &amp; hydration</button>
             </div>
 
             <form class="chat-input-bar" id="chatForm">
-              <input type="text" id="chatInput" placeholder="Hindi ya English me poochhein (e.g., Mummy ki age 62 hai, ghutno me dard...)" autocomplete="off" />
+              <input type="text" id="chatInput" placeholder="Ask a health or nutrition question (e.g., Mom is 62 with knee pain...)" autocomplete="off" />
               <button type="button" class="icon-btn" id="inlineMicBtn" title="Speak your question" aria-label="Speak your question">🎙️</button>
               <button type="submit" class="btn-primary btn-send">Send</button>
             </form>

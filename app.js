@@ -627,7 +627,7 @@
 
   // ── Dr. Pulse AI (Live Multi-Turn Voice Chat) ─────
   function showBusyBanner(text) {
-    $('aiBusyText').textContent = text || 'Abhi AI busy hai — API key ki limit khatam ho gayi hai. Please thodi der baad try karein.';
+    $('aiBusyText').textContent = text || 'AI is currently busy — the API rate limit has been reached. Please try again shortly.';
     show($('aiBusyBanner'), true);
   }
 
@@ -644,7 +644,7 @@
         state.calc.target + ' kcal &bull; ' + state.sehatNutrients.pG + 'g P / ' +
         state.sehatNutrients.cG + 'g C / ' + state.sehatNutrients.fG + 'g F. Thali: ' + plateTotals.cal + ' kcal.';
     } else {
-      $('coachContext').innerHTML = '<strong>Live context:</strong> Apna Sehat Plan calculate karein taki Dr. Pulse AI aapke exact targets yaad rakhe!';
+      $('coachContext').innerHTML = '<strong>Live context:</strong> Calculate your Sehat Plan first so Dr. Pulse AI can tailor advice to your exact targets.';
     }
   }
 
@@ -682,7 +682,7 @@
       var replay = document.createElement('button');
       replay.type = 'button';
       replay.className = 'speak-mini';
-      replay.textContent = '🔊 Suno';
+      replay.textContent = '🔊 Listen';
       replay.addEventListener('click', function () { speakReply(text); });
       meta.appendChild(replay);
     }
@@ -696,13 +696,13 @@
     if (!$('ttsToggle').checked) return;
     var stage = $('avatarStage');
     var hasDevanagari = /[\u0900-\u097F]/.test(text || '');
-    var chosenLang = hasDevanagari ? 'hi-IN' : ($('voiceLang').value || 'hi-IN');
+    var chosenLang = hasDevanagari ? 'hi-IN' : ($('voiceLang').value || 'en-IN');
     window.SehatAssistant.speak(text, {
       lang: chosenLang,
       rate: parseFloat($('ttsRate').value) || 0.92,
       onStart: function () {
         stage.classList.add('speaking');
-        $('coachStatus').textContent = 'Bol raha hoon…';
+        $('coachStatus').textContent = 'Speaking…';
       },
       onEnd: function () {
         stage.classList.remove('speaking');
@@ -715,7 +715,7 @@
     var clean = (text || '').trim();
     if (!clean) return;
     addChatBubble('user', clean);
-    $('coachStatus').textContent = 'Live health info check kar raha hoon…';
+    $('coachStatus').textContent = 'Checking health guidance…';
     var res = await window.SehatAssistant.ask(clean, {
       calc: state.calc,
       nutrients: state.sehatNutrients,
@@ -723,7 +723,7 @@
     });
     if (res.busy) {
       showBusyBanner(res.reply);
-      $('coachStatus').textContent = 'Abhi AI busy hai (limit reached)';
+      $('coachStatus').textContent = 'AI is currently busy (limit reached)';
     } else if (res.status === 'ok') {
       hideBusyBanner();
       $('coachStatus').textContent = 'Ready to listen & help';
@@ -740,8 +740,8 @@
     $('chatMessages').innerHTML = '';
     var srcInfo = window.SehatAssistant.getKeySource();
     var welcome = srcInfo.key
-      ? 'Namaste! Main Dr. Pulse AI hoon.\nAap bolkar (mic dabakar) ya likhkar poochh sakte hain — Hindi ya English me. Agar Mom ya Dad ke baare me poochna ho toh unki age aur problem bataiye, hum bilkul normal doctor ki tarah end-to-end baat karenge.'
-      : 'Namaste! Main Dr. Pulse AI hoon.\nLive ChatGPT-style Hindi doctor chat aur web search ke liye config.js file me apni free Gemini API key add karein (path left panel me diya hai). Key lagte hi main live health sources ke saath end-to-end baat karunga!';
+      ? 'Hello! I am Dr. Pulse AI.\nYou can tap the microphone to speak or type your question below in English or Hindi. If you are asking about your parents, share their age and symptoms for tailored nutrition and care guidance.'
+      : 'Hello! I am Dr. Pulse AI.\nPlease add your API key in config.js to enable live health consultations.';
     addChatBubble('bot', welcome, 'Dr. Pulse AI');
   }
 
@@ -765,18 +765,44 @@
     $('ttsRateLbl').textContent = parseFloat($('ttsRate').value).toFixed(2) + 'x';
   });
 
-  function setListeningUI(on) {
+  function setListeningUI(on, keepStatus) {
     isListening = on;
     $('avatarStage').classList.toggle('listening', on);
     $('micBtn').classList.toggle('listening', on);
     $('inlineMicBtn').classList.toggle('listening', on);
-    $('micBtnText').textContent = on ? 'Sun raha hoon… Tap to Stop' : 'Bolo / Tap to Speak';
-    $('coachStatus').textContent = on ? 'Sun raha hoon…' : 'Ready to listen & help';
+    $('micBtnText').textContent = on ? 'Listening… Tap to Stop' : 'Tap to Speak';
+    if (!keepStatus) {
+      $('coachStatus').textContent = on ? 'Listening…' : 'Ready to listen & help';
+    }
+  }
+
+  function getSpeechErrorMessage(errCode) {
+    switch (errCode) {
+      case 'not-allowed':
+      case 'service-not-allowed':
+        return 'Microphone access is blocked. Please allow mic permission in browser settings (HTTPS is required on mobile).';
+      case 'audio-capture':
+        return 'No microphone detected or it is in use by another app. Please check your audio settings.';
+      case 'language-not-supported':
+        return 'Selected voice language is not supported on this device. Try switching to English (India) or English (US).';
+      case 'network':
+        return 'Network error during voice recognition. Please check your internet connection.';
+      case 'no-speech':
+        return 'No speech detected — please tap the mic and speak clearly closer to your device.';
+      case 'aborted':
+        return 'Voice input stopped.';
+      default:
+        return 'Could not capture voice clearly — please try again or type your question.';
+    }
   }
 
   function toggleVoice() {
+    if (!window.isSecureContext) {
+      $('coachStatus').textContent = 'Voice input on mobile requires HTTPS (or localhost). Please open via HTTPS or type your question below.';
+      return;
+    }
     if (!window.SehatAssistant.speechSupported()) {
-      $('coachStatus').textContent = 'Voice input ke liye Google Chrome use karein (typing hamesha chalegi!).';
+      $('coachStatus').textContent = 'Voice input is not supported in this browser. Please use Chrome or Safari, or type your question below.';
       return;
     }
     if (isListening && activeRecognizer) {
@@ -784,18 +810,47 @@
       return;
     }
     window.SehatAssistant.stopSpeaking();
+
+    var speechHandled = false;
+    var lastInterim = '';
+    var hadSpeechError = false;
+
     activeRecognizer = window.SehatAssistant.createRecognizer($('voiceLang').value, {
-      onStart: function () { setListeningUI(true); },
+      onStart: function () {
+        speechHandled = false;
+        lastInterim = '';
+        hadSpeechError = false;
+        setListeningUI(true);
+      },
+      onInterim: function (transcript) {
+        lastInterim = transcript;
+        $('coachStatus').textContent = 'Listening: "' + transcript + '"';
+      },
       onResult: function (transcript) {
-        if (transcript) sendCoachMessage(transcript, true);
+        if (transcript) {
+          speechHandled = true;
+          sendCoachMessage(transcript, true);
+        }
       },
-      onError: function () {
-        $('coachStatus').textContent = 'Awaaz saaf nahi aayi — ek baar phir try karein.';
+      onError: function (e) {
+        hadSpeechError = true;
+        $('coachStatus').textContent = getSpeechErrorMessage(e && e.error);
       },
-      onEnd: function () { setListeningUI(false); }
+      onEnd: function () {
+        if (!speechHandled && !hadSpeechError && lastInterim) {
+          speechHandled = true;
+          sendCoachMessage(lastInterim, true);
+        }
+        setListeningUI(false, hadSpeechError);
+      }
     });
     if (activeRecognizer) {
-      try { activeRecognizer.start(); } catch (e) { setListeningUI(false); }
+      try {
+        activeRecognizer.start();
+      } catch (e) {
+        setListeningUI(false);
+        $('coachStatus').textContent = 'Unable to start microphone — please tap again or type your question.';
+      }
     }
   }
 
@@ -803,7 +858,7 @@
   $('inlineMicBtn').addEventListener('click', toggleVoice);
 
   if (!window.SehatAssistant.speechSupported()) {
-    $('speechSupportNote').textContent = 'Voice mic ke liye Chrome/Edge use karein. Text chat & bolne wale jawab chalte rahenge!';
+    $('speechSupportNote').textContent = 'Voice input is unavailable in this browser. Text chat and audio playback remain available.';
   }
 
   // ── Boot ──────────────────────────────────────────

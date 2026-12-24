@@ -1,7 +1,7 @@
-/* SehatPulse – Dr. Pulse AI (Live Multi-Turn Hindi/Hinglish Health Assistant)
-   - Uses the configured OpenAI-compatible local provider or Gemini endpoint.
-   - Clearly surfaces "Abhi AI busy hai" when quota/limit (429) hits.
-   - Reads the API key only from config.js. */
+/* SehatPulse – Dr. Pulse AI (Live Multi-Turn Health & Nutrition Assistant)
+   - Uses the configured OpenAI-compatible provider or Gemini endpoint.
+   - Clearly surfaces rate-limit / quota status when HTTP 429 occurs.
+   - Reads client-side API keys only from config.js when applicable. */
 
 window.SehatAssistant = (function () {
   'use strict';
@@ -49,14 +49,14 @@ window.SehatAssistant = (function () {
 
   function buildContextSummary(ctx) {
     if (!ctx || !ctx.calc || !ctx.nutrients) {
-      return 'User ne abhi Sehat Plan tab me profile details nahi bhari hain.';
+      return 'The user has not calculated their Sehat Plan profile yet.';
     }
     var c = ctx.calc, n = ctx.nutrients;
     var mode = c.profile === 'senior' ? 'Senior 60+ (Mom & Dad Mode)' : 'Adult Mode';
     var plate = ctx.plateTotals && ctx.plateTotals.cal > 0
-      ? 'Aaj thali me logged: ' + ctx.plateTotals.cal + ' kcal, ' + ctx.plateTotals.p + 'g protein, ' +
+      ? 'Logged in today\'s meal plate: ' + ctx.plateTotals.cal + ' kcal, ' + ctx.plateTotals.p + 'g protein, ' +
         ctx.plateTotals.c + 'g carbs, ' + ctx.plateTotals.f + 'g fat.'
-      : 'Aaj ki thali me abhi kuch add nahi hua hai.';
+      : 'No meals have been logged in today\'s plate yet.';
     return mode + ' | ' + c.gender + ', age ' + c.age + ' yrs, weight ' + Math.round(c.weightKg) + ' kg, ' +
       'Target: ' + c.target + ' kcal (Maintenance: ' + c.tdee + ' kcal), ' +
       'Protein: ' + n.pG + 'g, Carbs: ' + n.cG + 'g, Healthy Fat: ' + n.fG + 'g, ' +
@@ -65,18 +65,17 @@ window.SehatAssistant = (function () {
 
   function buildSystemInstruction(ctx) {
     return [
-      'Aap "Dr. Pulse AI" hain – ek warm, respectful, knowledgeable Indian family doctor aur clinical nutrition guide jo SehatPulse app ke andar baat kar raha hai.',
+      'You are "Dr. Pulse AI" – a warm, respectful, knowledgeable clinical nutrition and family health guide inside the SehatPulse app.',
       'LANGUAGE RULE:',
-      '- Hamesha natural, aasaan aur normal bol-chal wali Hindi / Hinglish me baat karein.',
-      '- Jaise ek caring family doctor WhatsApp ya clinic me normal tarike se samjhata hai.',
-      '- Agar user English me pooche toh simple warm English me jawab dein.',
-      'END-TO-END CONSULTATION STYLE:',
-      '- Conversation ki pichli baaton ko dhyan me rakhein aur natural follow-up jawab dein.',
-      '- Jab trustworthy medical/nutrition web sources available hon, unhe verify karke sahi, practical aur Indian home-friendly salah dein.',
-      '- Seedhe simple points me batayein.',
-      '- Jab zaroori jaankari missing ho, toh jawab ke end me 1–2 pyaare aur short follow-up sawal poochhein.',
-      '- Serious red flags par turant doctor/hospital jaane ki salah dein.',
-      '- Response crisp rakhein.',
+      '- Respond in clear, professional, empathetic English by default.',
+      '- If the user writes or speaks in Hindi or Hinglish, respond naturally in clear, polite Hindi or Hinglish.',
+      'CONSULTATION STYLE:',
+      '- Maintain continuity with earlier messages in the conversation and provide natural follow-up guidance.',
+      '- Provide practical, evidence-informed, Indian home-friendly nutrition and lifestyle guidance.',
+      '- Structure key recommendations in concise, easy-to-read points.',
+      '- When important context is missing, ask 1–2 brief, helpful follow-up questions at the end.',
+      '- For serious red-flag symptoms, advise consulting a qualified physician or visiting a hospital promptly.',
+      '- Keep responses crisp and focused.',
       'LIVE USER DASHBOARD CONTEXT:',
       buildContextSummary(ctx)
     ].join('\n');
@@ -90,15 +89,15 @@ window.SehatAssistant = (function () {
       source: 'Setup Needed',
       sources: [],
       reply: isFreeLLM()
-        ? 'FreeLLM API key config.js me missing hai. Key add karke page refresh karein.'
-        : 'Live AI ke liye Gemini API key config.js me add karein, phir page refresh karein.'
+        ? 'FreeLLM API key is missing in config.js. Please add your key and refresh the page.'
+        : 'Please add your Gemini API key in config.js to enable live AI responses, then refresh the page.'
     };
   }
 
   async function ask(text, ctx) {
     var cleanText = String(text || '').trim();
     if (!cleanText) {
-      return { status: 'empty', busy: false, reply: 'Kripya apna sawal bolkar ya likhkar poochhein.', source: 'Dr. Pulse AI', sources: [] };
+      return { status: 'empty', busy: false, reply: 'Please speak or type your question first.', source: 'Dr. Pulse AI', sources: [] };
     }
 
     var keyInfo = getKeySource();
@@ -143,10 +142,10 @@ window.SehatAssistant = (function () {
       if (!res.ok) {
         if (res.status === 429) {
           var busyMessage = isOpenRouter()
-            ? 'Abhi AI busy hai – OpenRouter rate limit ya quota reach ho gaya hai. Thodi der baad try karein.'
+            ? 'AI is currently busy — the OpenRouter rate limit or quota has been reached. Please try again shortly.'
             : isFreeLLM()
-              ? 'FreeLLM abhi rate limit ya provider quota par hai. Thodi der baad try karein.'
-              : 'Abhi AI busy hai – API limit reach ho gayi hai.';
+              ? 'FreeLLM is currently at its rate limit or provider quota. Please try again shortly.'
+              : 'AI is currently busy — the API rate limit has been reached. Please try again shortly.';
           return { status: 'busy', busy: true, reply: busyMessage };
         }
         throw new Error(data.error?.message || 'API Error');
@@ -185,10 +184,10 @@ window.SehatAssistant = (function () {
             : 'Connection Issue',
         sources: [],
         reply: isOpenRouter()
-          ? 'Server AI endpoint (/api/chat) se connect nahi ho pa raha. Vercel par OPENROUTER_API_KEY set hai ya nahi, ye check karein.'
+          ? 'Unable to reach the server AI endpoint (/api/chat). Please verify that OPENROUTER_API_KEY is configured in your environment.'
           : isFreeLLM()
-            ? 'FreeLLM se connect nahi ho pa raha. FreeLLM app/server chalu hai aur API http://127.0.0.1:31415/v1 par available hai, ye check karein.'
-            : 'Abhi live AI se connect nahi ho pa raha hai. Internet connection check karein.'
+            ? 'Unable to connect to FreeLLM. Please verify that the FreeLLM server is running at http://127.0.0.1:31415/v1.'
+            : 'Unable to reach the live AI service right now. Please check your internet connection.'
       };
     }
   }
@@ -229,13 +228,28 @@ window.SehatAssistant = (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return null;
     var rec = new SR();
-    rec.lang = lang || 'hi-IN';
-    rec.interimResults = false;
+    rec.lang = lang || 'en-IN';
+    rec.continuous = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onstart = function () { handlers.onStart && handlers.onStart(); };
     rec.onresult = function (e) {
-      var transcript = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
-      handlers.onResult && handlers.onResult(transcript);
+      var finalTranscript = '';
+      var interimTranscript = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var chunk = e.results[i][0] ? e.results[i][0].transcript : '';
+        if (e.results[i].isFinal) {
+          finalTranscript += chunk;
+        } else {
+          interimTranscript += chunk;
+        }
+      }
+      if (interimTranscript && handlers.onInterim) {
+        handlers.onInterim(interimTranscript.trim());
+      }
+      if (finalTranscript && handlers.onResult) {
+        handlers.onResult(finalTranscript.trim());
+      }
     };
     rec.onerror = function (e) { handlers.onError && handlers.onError(e); };
     rec.onend = function () { handlers.onEnd && handlers.onEnd(); };
