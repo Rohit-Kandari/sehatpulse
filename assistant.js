@@ -194,6 +194,13 @@ window.SehatAssistant = (function () {
 
   var speechSessionId = 0;
 
+  // Preload voices so Chrome populates speechSynthesis.getVoices() early
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+    window.speechSynthesis.onvoiceschanged = function () {
+      window.speechSynthesis.getVoices();
+    };
+  }
+
   function cleanTextForSpeech(text) {
     var s = String(text || '')
       // Keep link label, drop URL
@@ -202,47 +209,36 @@ window.SehatAssistant = (function () {
       // Remove emojis, pictographs, dingbats, variation selectors, and ZWJ
       .replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, '')
       .replace(/[\u2600-\u27BF\uFE00-\uFE0F\u200D]/g, '')
-      // Remove markdown formatting characters
-      .replace(/[`~•*_#>]+/g, ' ')
-      // Turn newlines into clean pauses without doubling punctuation
-      .replace(/([.!?।])\s*\n+/g, '$1 ')
+      // Remove markdown formatting and brackets
+      .replace(/[`~•*_#>(){}\[\]]+/g, ' ')
+      // Turn dashes, colons, and ellipses into gentle breathing pauses
+      .replace(/\.{2,}/g, ', ')
+      .replace(/\s*[—–-]+\s*/g, ', ')
+      .replace(/:\s*/g, ', ')
+      // Collapse repeated punctuation (e.g. "??", "!!") to a single mark
+      .replace(/([.!?।])\s*[.!?।]+/g, '$1')
+      // Turn newlines into clean natural pauses
+      .replace(/([.!?।,])\s*\n+/g, '$1 ')
       .replace(/\n+/g, '. ')
       .replace(/\s{2,}/g, ' ')
-      .replace(/([.!?।])\s*[.!?।]+/g, '$1')
       .trim();
     return s;
   }
 
-  function splitIntoSpeechChunks(text, maxLen) {
-    var limit = maxLen || 160;
-    var rawParts = text.split(/(?<=[.!?।])\s+/);
+  function splitLongSpeech(text, maxLen) {
+    var limit = maxLen || 600;
+    if (text.length <= limit) return [text];
+    var parts = text.split(/(?<=[.!?।])\s+/);
     var chunks = [];
     var current = '';
-
-    for (var i = 0; i < rawParts.length; i++) {
-      var part = rawParts[i].trim();
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i].trim();
       if (!part) continue;
       if ((current + ' ' + part).trim().length <= limit) {
         current = (current + ' ' + part).trim();
       } else {
         if (current) chunks.push(current);
-        if (part.length <= limit) {
-          current = part;
-        } else {
-          // Split overly long sentences at commas/clauses
-          var subParts = part.split(/(?<=[,;:])\s+/);
-          current = '';
-          for (var j = 0; j < subParts.length; j++) {
-            var sub = subParts[j].trim();
-            if (!sub) continue;
-            if ((current + ' ' + sub).trim().length <= limit) {
-              current = (current + ' ' + sub).trim();
-            } else {
-              if (current) chunks.push(current);
-              current = sub;
-            }
-          }
-        }
+        current = part;
       }
     }
     if (current) chunks.push(current);
@@ -251,21 +247,44 @@ window.SehatAssistant = (function () {
 
   function pickBestVoice(voices, desiredLang) {
     if (!voices || !voices.length) return null;
-    var langPrefix = (desiredLang || 'en-IN').split('-')[0].toLowerCase();
+    var target = (desiredLang || 'en-IN').toLowerCase();
+    var langPrefix = target.split('-')[0];
+
+    var femaleHints = [
+      'female', 'woman', 'swara', 'neerja', 'heera', 'kalpana', 'lekha',
+      'aditi', 'raveena', 'priya', 'aria', 'jenny', 'ava', 'samantha',
+      'zira', 'sonia', 'libby', 'victoria', 'karen', 'google uk english female'
+    ];
+    var maleHints = [
+      'male', 'hemant', 'madhur', 'prabhat', 'ravi', 'rishi',
+      'david', 'mark', 'daniel', 'alex', 'george', 'ryan', 'guy'
+    ];
+
+    function hasAny(str, list) {
+      for (var i = 0; i < list.length; i++) {
+        if (str.indexOf(list[i]) !== -1) return true;
+      }
+      return false;
+    }
 
     function scoreVoice(v) {
       var score = 0;
       var vLang = (v.lang || '').toLowerCase();
       var name = (v.name || '').toLowerCase();
-      if (vLang === (desiredLang || '').toLowerCase()) score += 40;
-      else if (vLang.indexOf(langPrefix) === 0) score += 20;
-      else if (vLang.indexOf('en-in') === 0) score += 10;
-      else if (vLang.indexOf('en') === 0) score += 5;
 
-      // Prefer natural/neural/Google voices over robotic local voices
-      if (name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 30;
-      if (name.indexOf('google') !== -1) score += 25;
-      if (!v.localService) score += 15;
+      if (vLang === target) score += 50;
+      else if (vLang.indexOf(langPrefix) === 0) score += 25;
+      else if (vLang.indexOf('en-in') === 0) score += 12;
+      else if (vLang.indexOf('en') === 0) score += 6;
+
+      // Strongly prefer female voices
+      if (hasAny(name, femaleHints)) score += 45;
+      if (hasAny(name, maleHints)) score -= 35;
+
+      // Prefer natural/neural/Google voices
+      if (name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 25;
+      if (name.indexOf('google') !== -1) score += 20;
+
       return score;
     }
 
@@ -287,9 +306,10 @@ window.SehatAssistant = (function () {
       return;
     }
 
-    var chunks = splitIntoSpeechChunks(clean, 160);
+    // Keep normal replies as a single smooth utterance; only split very long text
+    var chunks = splitLongSpeech(clean, 600);
     var desiredLang = (opts && opts.lang) || 'en-IN';
-    var rate = (opts && opts.rate) || 0.96;
+    var rate = (opts && opts.rate) || 0.94;
     var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     var bestVoice = pickBestVoice(voices, desiredLang);
     var idx = 0;
@@ -303,9 +323,9 @@ window.SehatAssistant = (function () {
       }
 
       var utter = new SpeechSynthesisUtterance(chunks[idx]);
-      utter.lang = desiredLang;
+      utter.lang = bestVoice && bestVoice.lang ? bestVoice.lang : desiredLang;
       utter.rate = rate;
-      utter.pitch = 1.0;
+      utter.pitch = 1.03;
       if (bestVoice) utter.voice = bestVoice;
 
       utter.onstart = function () {
@@ -328,7 +348,6 @@ window.SehatAssistant = (function () {
       window.speechSynthesis.speak(utter);
     }
 
-    // Brief delay after cancel() prevents Chrome/Android TTS stuttering
     setTimeout(speakNext, 40);
   }
 
