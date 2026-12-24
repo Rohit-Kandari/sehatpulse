@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calories &amp; Sehat Calculator</title>
+  <style>
+    :root {
+      --ink: #1c1b17;
+      --paper: #f2efe7;
+      --panel: #fffdf9;
+      --soft: #ebe6da;
+      --line: #ddd7c8;
+      --muted: #6c6656;
+      --primary: #2f4a3d;
+      --primary-hover: #243b30;
+      --accent: #c98a2b;
+      --danger: #9f2f2f;
+      --danger-bg: #f8ecec;
+      --warn-bg: #f7f0e1;
+      --warn-border: #d5b26c;
+      --protein: #1c1b17;
+      --carbs: #46618a;
+      --fat: #c98a2b;
+      --fiber: #3c6e4a;
+      --water: #2c7a8c;
+      --radius: 6px;
+      --radius-sm: 4px;
+      --font-display: Impact, "Arial Narrow", "Segoe UI Black", system-ui, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .bg-protein { background: var(--protein); }
+    .bg-carbs   { background: var(--carbs); }
+    .bg-fat     { background: var(--fat); }
+    .bg-fiber   { background: var(--fiber); }
+    .bg-water   { background: var(--water); }
+
+    /* Hero */
+    .hero {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 40px 24px 32px;
+      border-bottom: 4px solid var(--primary);
+    }
+
+    .hero-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      margin: 0 0 8px;
+      line-height: 1.08;
+      color: #fff;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 600px;
+      color: rgba(242, 239, 231, 0.74);
+      font-size: 15px;
+    }
+
+    /* Layout */
+    .wrapper {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 12px 30px -22px rgba(28, 27, 23, 0.45);
+    }
+
+    .card {
+      background: var(--panel);
+      padding: 28px;
+      min-width: 0;
+    }
+
+    .card--results {
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Unit toggle */
+    .toggle {
+      display: flex;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+      gap: 4px;
+    }
+
+    .toggle button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 12px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .toggle button:hover {
+      color: var(--ink);
+    }
+
+    .toggle button.active {
+      color: var(--ink);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Fields */
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field > label,
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .radios {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .radio {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .radio input[type="radio"] {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      background: #fff;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .radio:hover input[type="radio"]:not(:checked) {
+      border-color: var(--muted);
+    }
+
+    .radio input[type="radio"]:checked {
+      border-color: var(--primary);
+    }
+
+    .radio input[type="radio"]:checked::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .height-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input[type="number"],
+    .input-wrap select {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 11px 40px 11px 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-wrap select {
+      padding-right: 34px;
+      cursor: pointer;
+    }
+
+    .input-wrap input[type="number"]:focus,
+    .input-wrap select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(47, 74, 61, 0.12);
+    }
+
+    .input-wrap input.input-error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(159, 47, 47, 0.12);
+    }
+
+    .height-row .input-wrap input[type="number"] {
+      padding: 11px 24px 11px 8px;
+    }
+
+    .unit-lbl {
+      position: absolute;
+      right: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .height-row .unit-lbl {
+      right: 7px;
+      font-size: 11px;
+    }
+
+    .select-arrow {
+      position: absolute;
+      right: 12px;
+      font-size: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Hide number spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .calc-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 14px 18px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #fff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.08s ease;
+    }
+
+    .calc-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .calc-btn:active {
+      transform: translateY(1px);
+    }
+
+    .quick-presets {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .quick-presets span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chip-btn {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      background: #e2dccd;
+      border-color: var(--muted);
+    }
+
+    .error {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(159, 47, 47, 0.25);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .disclaimer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Placeholder */
+    .placeholder {
+      margin: auto 0;
+    }
+
+    .placeholder h2 {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 400;
+      margin: 0 0 8px;
+    }
+
+    .ph-intro {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .preview {
+      margin: 0 0 20px;
+      border-top: 1px solid var(--line);
+    }
+
+    .preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .preview-row dt {
+      display: flex;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    .preview-row dd {
+      margin: 0;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ph-method {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Results */
+    .results {
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .results.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cal-summary {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .cal-text {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .cal-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .cal-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .cal-value {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 6vw, 52px);
+      line-height: 0.96;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cal-value small {
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .goal-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      background: var(--warn-bg);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 13px;
+      color: #4f3d1e;
+    }
+
+    .goal-note p {
+      margin: 0;
+    }
+
+    .goal-note p + p {
+      margin-top: 6px;
+    }
+
+    /* Diet tabs */
+    .diet-section {
+      margin-top: 18px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .section-head h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--soft);
+      border-color: var(--muted);
+    }
+
+    .diet-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .diet-tabs button {
+      flex: 1 1 auto;
+      min-width: 78px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .diet-tabs button:hover {
+      color: var(--ink);
+      border-color: var(--muted);
+    }
+
+    .diet-tabs button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    /* Custom sliders */
+    .custom-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+    }
+
+    .custom-intro {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .cs-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 96px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cs-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .cs-label {
+      display: flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .cs-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"].cs-slider {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--primary);
+    }
+
+    input[type="range"].cs-slider[data-Sehat="p"] { accent-color: var(--protein); }
+    input[type="range"].cs-slider[data-Sehat="c"] { accent-color: var(--carbs); }
+    input[type="range"].cs-slider[data-Sehat="f"] { accent-color: var(--fat); }
+
+    /* Donut + Table row */
+    .Sehat-visual {
+      display: grid;
+      grid-template-columns: 124px 1fr;
+      gap: 20px;
+      align-items: center;
+      margin-top: 20px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+    }
+
+    .donut-chart {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto;
+    }
+
+    .donut-chart svg {
+      transform: rotate(-90deg);
+      width: 120px;
+      height: 120px;
+      display: block;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-cal {
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .donut-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+
+    .Sehat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .Sehat-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 6px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .Sehat-table th:not(:first-child),
+    .Sehat-table td:not(:first-child) {
+      text-align: right;
+    }
+
+    .Sehat-table td {
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--soft);
+    }
+
+    .Sehat-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .Sehat-table td:first-child {
+      display: flex;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    .Sehat-table .grams {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .Sehat-table .cals {
+      color: var(--muted);
+    }
+
+    .Sehat-table .pct {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Stacked bar */
+    .split-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--soft);
+      margin-top: 12px;
+    }
+
+    .split-bar > div {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    .Sehat-note {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Extra daily reference metrics */
+    .extras-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .stat-tile {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-tile .k {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stat-tile .v {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-tile .s {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .extras-footnote {
+      margin: 8px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Timeline */
+    .timeline {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--panel);
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .slider-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .slider-container {
+      position: relative;
+      padding-top: 26px;
+    }
+
+    .slider-bubble {
+      position: absolute;
+      top: 0;
+      left: 0;
+      min-width: 34px;
+      text-align: center;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .tl-range {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .results-summary {
+      text-align: right;
+      border-left: 1px solid var(--line);
+      padding-left: 16px;
+    }
+
+    .rmain {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .rhighlight {
+      font-family: var(--font-display);
+      font-size: 28px;
+      line-height: 1.05;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    .rhighlight span {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 3px;
+    }
+
+    .rhighlight .rdate {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* Below-the-fold guide & calculation breakdown */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    .info-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .info-card h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 400;
+      margin: 0 0 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .info-card p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: #34322b;
+    }
+
+    .info-card ol,
+    .info-card ul {
+      margin: 0 0 12px;
+      padding-left: 18px;
+      font-size: 14px;
+      color: #34322b;
+    }
+
+    .info-card li + li {
+      margin-top: 6px;
+    }
+
+    .formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .formula-table th,
+    .formula-table td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--soft);
+    }
+
+    .formula-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom-color: var(--line);
+    }
+
+    .formula-table td:last-child,
+    .formula-table th:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .meal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .meal-box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .meal-box .title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .meal-box .val {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--ink);
+    }
+
+    .meal-box .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Shake animation for invalid field */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.3s ease;
+    }
+
+    /* Responsive */
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .extras-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .card {
+        padding: 20px;
+      }
+
+      .row-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .cal-summary {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .Sehat-visual {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .timeline {
+        grid-template-columns: 1fr;
+      }
+
+      .results-summary {
+        text-align: left;
+        border-left: none;
+        border-top: 1px solid var(--line);
+        padding-left: 0;
+        padding-top: 12px;
+      }
+
+      .cs-row {
+        grid-template-columns: 68px 1fr 84px;
+        gap: 8px;
+      }
+
+      .meal-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="hero-eyebrow">Bodyweight-First Nutrition Engine</span>
+      <h1>CALORIES &amp; Sehat CALCULATOR</h1>
+      <p>Enter your stats to calculate daily calories, protein, carbs, and fats using the Mifflin-St Jeor equation and bodyweight-first Sehat rules.</p>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <section class="grid" aria-label="Sehat calculator">
+
+      <!-- LEFT: Inputs -->
+      <div class="card card--input" id="inputCard">
+        <div class="toggle" role="tablist" aria-label="Unit system">
+          <button type="button" class="active" data-unit="metric" role="tab" aria-selected="true">Metric (kg / cm)</button>
+          <button type="button" data-unit="imperial" role="tab" aria-selected="false">Imperial (lbs / ft)</button>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Gender</span>
+          <div class="radios">
+            <label class="radio">
+              <input type="radio" name="gender" value="male" checked />
+              Male
+            </label>
+            <label class="radio">
+              <input type="radio" name="gender" value="female" />
+              Female
+            </label>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="age">Age</label>
+            <div class="input-wrap">
+              <input type="number" id="age" placeholder="25" min="15" max="100" inputmode="numeric" />
+              <span class="unit-lbl">yrs</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="weight">Weight</label>
+            <div class="input-wrap">
+              <input type="number" id="weight" placeholder="70" min="30" max="300" step="0.1" inputmode="decimal" />
+              <span class="unit-lbl" id="weightUnit">kg</span>
+            </div>
+          </div>
+
+          <div class="field" id="heightMetricField">
+            <label for="heightCm">Height</label>
+            <div class="input-wrap">
+              <input type="number" id="heightCm" placeholder="175" min="100" max="250" step="0.1" inputmode="decimal" />
+              <span class="unit-lbl">cm</span>
+            </div>
+          </div>
+
+          <div class="field hidden" id="heightImperialField">
+            <span class="field-label">Height</span>
+            <div class="height-row">
+              <div class="input-wrap">
+                <input type="number" id="heightFt" placeholder="5" min="3" max="8" inputmode="numeric" aria-label="Height in feet" />
+                <span class="unit-lbl">ft</span>
+              </div>
+              <div class="input-wrap">
+                <input type="number" id="heightIn" placeholder="9" min="0" max="11" inputmode="numeric" aria-label="Height in inches" />
+                <span class="unit-lbl">in</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="activity">Activity level</label>
+          <div class="input-wrap">
+            <select id="activity">
+              <option value="1.2">Sedentary (Little or No Exercise)</option>
+              <option value="1.375" selected>Lightly Active (1–3 Days/Week)</option>
+              <option value="1.55">Moderately Active (3–5 Days/Week)</option>
+              <option value="1.725">Very Active (6–7 Days/Week)</option>
+              <option value="1.9">Extra Active (Athlete or Physical Job)</option>
+            </select>
+            <span class="select-arrow" aria-hidden="true">▼</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="goal">Goal</label>
+          <div class="input-wrap">
+            <select id="goal">
+              <option value="-0.25">Mild Weight Loss — 0.5 lb (0.25 kg) / week</option>
+              <option value="-0.5">Steady Weight Loss — 1 lb (0.5 kg) / week</option>
+              <option value="-1">Aggressive Weight Loss — 2 lb (1 kg) / week</option>
+              <option value="0" selected>Maintain Weight</option>
+              <option value="0.25">Mild Weight Gain — 0.5 lb (0.25 kg) / week</option>
+              <option value="0.5">Steady Weight Gain — 1 lb (0.5 kg) / week</option>
+              <option value="1">Aggressive Weight Gain — 2 lb (1 kg) / week</option>
+            </select>
+            <span class="select-arrow" aria-hidden="true">▼</span>
+          </div>
+        </div>
+
+        <button class="calc-btn" id="calcBtn" type="button">Calculate Sehats</button>
+
+        <div class="quick-presets" aria-label="Try example profiles">
+          <span>Try example:</span>
+          <button type="button" class="chip-btn" data-sample="cut">Fat loss (78 kg)</button>
+          <button type="button" class="chip-btn" data-sample="maintain">Maintain (62 kg)</button>
+          <button type="button" class="chip-btn" data-sample="bulk">Muscle gain (70 kg)</button>
+        </div>
+
+        <p class="error hidden" id="errorMsg" role="alert"></p>
+
+        <div class="disclaimer">
+          These numbers are a practical starting point based on standard nutrition formulas. Check with a doctor or registered dietitian before making major dietary changes.
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div class="card card--results" id="resultsCard" aria-live="polite">
+        <!-- Empty state -->
+        <div class="placeholder" id="placeholder">
+          <h2>Your daily plan</h2>
+          <p class="ph-intro">Enter your stats and click <strong>Calculate Sehats</strong> to see daily calories, protein, carbs, fat, and timeline estimates.</p>
+          <dl class="preview">
+            <div class="preview-row"><dt>Daily calories</dt><dd>kcal</dd></div>
+            <div class="preview-row"><dt><span class="dot bg-protein"></span>Protein</dt><dd>g</dd></div>
+            <div class="preview-row"><dt><span class="dot bg-carbs"></span>Carbs</dt><dd>g</dd></div>
+            <div class="preview-row"><dt><span class="dot bg-fat"></span>Fat</dt><dd>g</dd></div>
+            <div class="preview-row"><dt><span class="dot bg-fiber"></span>Fiber &amp; water guide</dt><dd>g / L</dd></div>
+          </dl>
+          <p class="ph-method"><strong>How it calculates:</strong> BMR via Mifflin-St Jeor &rarr; multiplied by activity for TDEE &rarr; adjusted using 7,700 kcal per kg (with 1,200 kcal female / 1,500 kcal male safety floors). Protein is anchored to body weight (or adjusted weight above BMI 30), fat stays above healthy minimums, and carbs fill the remaining calories.</p>
+        </div>
+
+        <!-- Results panel -->
+        <div class="results hidden" id="resultsPanel">
+          <div class="cal-summary">
+            <div class="cal-text">
+              <span class="cal-label" id="calLabel">Daily calories to maintain weight</span>
+              <span class="cal-sub" id="calSub"></span>
+            </div>
+            <div class="cal-value"><span id="calValue">0</span><small>kcal</small></div>
+          </div>
+
+          <div class="goal-note hidden" id="goalNote"></div>
+
+          <div class="diet-section">
+            <div class="section-head">
+              <h3>Diet type</h3>
+              <button type="button" class="copy-btn" id="copyBtn">Copy summary</button>
+            </div>
+            <div class="diet-tabs" role="tablist" aria-label="Diet preset">
+              <button type="button" class="active" data-diet="balanced">Balanced</button>
+              <button type="button" data-diet="lowfat">Low fat</button>
+              <button type="button" data-diet="lowcarb">Low carb</button>
+              <button type="button" data-diet="highprotein">High protein</button>
+              <button type="button" data-diet="custom">Custom</button>
+            </div>
+
+            <div class="custom-box hidden" id="customBox">
+              <p class="custom-intro">Drag any slider to customize your split (5–90% each). The other two adjust automatically to keep the total at 100%.</p>
+              <div class="cs-row">
+                <span class="cs-label"><span class="dot bg-protein"></span>Protein</span>
+                <input type="range" class="cs-slider" data-Sehat="p" min="5" max="90" step="1" value="30" aria-label="Protein share percent" />
+                <span class="cs-val" id="csVP">30% &middot; 0 g</span>
+              </div>
+              <div class="cs-row">
+                <span class="cs-label"><span class="dot bg-carbs"></span>Carbs</span>
+                <input type="range" class="cs-slider" data-Sehat="c" min="5" max="90" step="1" value="45" aria-label="Carbohydrate share percent" />
+                <span class="cs-val" id="csVC">45% &middot; 0 g</span>
+              </div>
+              <div class="cs-row">
+                <span class="cs-label"><span class="dot bg-fat"></span>Fat</span>
+                <input type="range" class="cs-slider" data-Sehat="f" min="5" max="90" step="1" value="25" aria-label="Fat share percent" />
+                <span class="cs-val" id="csVF">25% &middot; 0 g</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="Sehat-visual">
+            <div class="donut-chart">
+              <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#e2ddcf" stroke-width="14"></circle>
+                <circle id="dProtein" cx="60" cy="60" r="50" fill="none" stroke="#1c1b17" stroke-width="14" stroke-dasharray="0 314.16" style="transition: stroke-dasharray .5s, stroke-dashoffset .5s;"></circle>
+                <circle id="dCarbs" cx="60" cy="60" r="50" fill="none" stroke="#46618a" stroke-width="14" stroke-dasharray="0 314.16" style="transition: stroke-dasharray .5s, stroke-dashoffset .5s;"></circle>
+                <circle id="dFat" cx="60" cy="60" r="50" fill="none" stroke="#c98a2b" stroke-width="14" stroke-dasharray="0 314.16" style="transition: stroke-dasharray .5s, stroke-dashoffset .5s;"></circle>
+              </svg>
+              <div class="donut-center">
+                <div class="donut-cal" id="donutCal">0</div>
+                <div class="donut-label">kcal</div>
+              </div>
+            </div>
+
+            <div>
+              <table class="Sehat-table" aria-label="Daily Sehatnutrient breakdown">
+                <thead>
+                  <tr>
+                    <th>Nutrient</th>
+                    <th>Grams</th>
+                    <th>Calories</th>
+                    <th>%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="dot bg-protein"></span>Protein</td>
+                    <td class="grams" id="tpg">0g</td>
+                    <td class="cals" id="tpc">0</td>
+                    <td class="pct" id="tpp">0%</td>
+                  </tr>
+                  <tr>
+                    <td><span class="dot bg-carbs"></span>Carbs</td>
+                    <td class="grams" id="tcg">0g</td>
+                    <td class="cals" id="tcc">0</td>
+                    <td class="pct" id="tcp">0%</td>
+                  </tr>
+                  <tr>
+                    <td><span class="dot bg-fat"></span>Fat</td>
+                    <td class="grams" id="tfg">0g</td>
+                    <td class="cals" id="tfc">0</td>
+                    <td class="pct" id="tfp">0%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="split-bar" aria-hidden="true">
+                <div id="barP" class="bg-protein" style="width: 33%;"></div>
+                <div id="barC" class="bg-carbs" style="width: 34%;"></div>
+                <div id="barF" class="bg-fat" style="width: 33%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="Sehat-note" id="SehatNote"></p>
+
+          <!-- Extra daily snapshot -->
+          <div class="extras-grid" aria-label="Additional daily targets and body metrics">
+            <div class="stat-tile">
+              <div class="k">BMR (Rest)</div>
+              <div class="v" id="statBmr">—</div>
+              <div class="s">kcal / day</div>
+            </div>
+            <div class="stat-tile">
+              <div class="k">TDEE (Maint.)</div>
+              <div class="v" id="statTdee">—</div>
+              <div class="s">kcal / day</div>
+            </div>
+            <div class="stat-tile">
+              <div class="k">Fiber Guide</div>
+              <div class="v" id="statFiber">—</div>
+              <div class="s">~14 g / 1,000 kcal</div>
+            </div>
+            <div class="stat-tile">
+              <div class="k">Water Guide</div>
+              <div class="v" id="statWater">—</div>
+              <div class="s">~35 ml / kg</div>
+            </div>
+          </div>
+          <p class="extras-footnote">Fiber and water are general reference guides added alongside the core Trainverse-style Sehat calculation (protein, carbs, fat, and calories).</p>
+
+          <!-- Per-meal preview -->
+          <div class="meal-grid" id="mealGrid" aria-label="Sample meal split">
+            <div class="meal-box">
+              <div class="title">Per meal (3 meals)</div>
+              <div class="val" id="m3Cal">—</div>
+              <div class="sub" id="m3Sehats">—</div>
+            </div>
+            <div class="meal-box">
+              <div class="title">Per meal (4 meals)</div>
+              <div class="val" id="m4Cal">—</div>
+              <div class="sub" id="m4Sehats">—</div>
+            </div>
+            <div class="meal-box">
+              <div class="title">BMI / Ref. Wt</div>
+              <div class="val" id="statBmi">—</div>
+              <div class="sub" id="statRefW">—</div>
+            </div>
+          </div>
+
+          <!-- Timeline slider -->
+          <div class="timeline hidden" id="timelineBox">
+            <div>
+              <h3 class="slider-title" id="sliderTitle">How much do you want to lose? (kg)</h3>
+              <div class="slider-container">
+                <div class="slider-bubble" id="sliderBubble">10</div>
+                <input type="range" class="tl-range" id="tlRange" min="1" max="50" value="10" aria-label="Amount of weight to change" />
+                <div class="slider-labels">
+                  <span id="sliderMin">1 kg</span>
+                  <span id="sliderMax">50 kg</span>
+                </div>
+              </div>
+            </div>
+            <div class="results-summary">
+              <div class="rmain" id="rMain">You'll lose</div>
+              <div class="rhighlight" id="rHighlight">10 kg<span>in about 20 weeks</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Below the fold: exact formula reference & plain-English guide -->
+    <section class="details-grid" aria-label="Calculation methodology and Sehat guide">
+      <article class="info-card">
+        <h2>Exact Formula Used</h2>
+        <p>This calculator reproduces the bodyweight-first calculation flow step by step:</p>
+        <ol>
+          <li><strong>BMR (Mifflin-St Jeor):</strong><br />
+            Male: 10&times;kg + 6.25&times;cm &minus; 5&times;age + 5<br />
+            Female: 10&times;kg + 6.25&times;cm &minus; 5&times;age &minus; 161
+          </li>
+          <li><strong>TDEE (Maintenance):</strong> rounded BMR &times; activity factor (1.2 to 1.9).</li>
+          <li><strong>Goal Calories:</strong> TDEE + (weekly kg rate &times; 7,700 &divide; 7), clamped to safety floors (1,500 kcal male / 1,200 kcal female).</li>
+          <li><strong>Adjusted Reference Weight:</strong> if BMI &gt; 30, uses weight at BMI 25 plus 40% of the excess weight to keep protein targets practical.</li>
+          <li><strong>Protein First, Fat Second, Carbs Last:</strong> grams are rounded together so total calories from Sehats (P&times;4 + C&times;4 + F&times;9) stay as close to your target as whole grams allow.</li>
+        </ol>
+        <table class="formula-table">
+          <thead>
+            <tr>
+              <th>Preset</th>
+              <th>Protein (Lose / Maint. / Gain)</th>
+              <th>Fat Target</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Balanced</td><td>2.0 / 1.8 / 1.8 g/kg</td><td>0.9 g/kg</td></tr>
+            <tr><td>Low fat</td><td>2.0 / 1.8 / 1.8 g/kg</td><td>0.7 g/kg</td></tr>
+            <tr><td>Low carb*</td><td>2.0 / 1.8 / 1.8 g/kg</td><td>Remainder</td></tr>
+            <tr><td>High protein</td><td>2.4 / 2.2 / 2.2 g/kg</td><td>0.8 g/kg</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top: 8px; font-size: 12px; color: var(--muted);">*Low carb caps carbs at the lower of 100 g or 20% of calories and shifts the difference into fat. Protein caps at 220 g (walk-back min 1.6 g/kg). Fat stays inside 0.7–1.0 g/kg and 20–35% of calories, floored at max(0.6 g/kg, 50 g M / 40 g F).</p>
+      </article>
+
+      <article class="info-card">
+        <h2>Quick Guide to Sehats</h2>
+        <p>Every calorie you eat comes primarily from three Sehatnutrients:</p>
+        <ul>
+          <li><strong><span class="dot bg-protein"></span>Protein (4 kcal/g):</strong> Builds and protects muscle tissue, supports hormones and enzymes, and keeps you fuller in a calorie deficit. Sources: eggs, chicken, fish, paneer, tofu, curd/milk, dal, soy chunks, chickpeas.</li>
+          <li><strong><span class="dot bg-carbs"></span>Carbohydrates (4 kcal/g):</strong> Main fuel for your brain and workouts, stored as glycogen. Includes fiber for digestion and satiety. Sources: rice, oats, roti/whole grains, potatoes, fruits, vegetables, beans.</li>
+          <li><strong><span class="dot bg-fat"></span>Fat (9 kcal/g):</strong> Essential for hormone production, cell membranes, and absorbing vitamins A, D, E, and K. Sources: nuts, seeds, olive/plant oils, peanut butter, avocado, fatty fish, moderate ghee/dairy.</li>
+        </ul>
+        <p style="margin-top: 10px;"><strong>Tip:</strong> Treat these numbers as daily averages rather than strict rules. Hitting roughly within &plusmn;5–10% consistently across the week matters far more than perfection on a single day.</p>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var $ = function (id) { return document.getElementById(id); };
+      var qa = function (sel) { return document.querySelectorAll(sel); };
+      var show = function (el, visible) { el.classList.toggle('hidden', !visible); };
+
+      var unit = 'metric';
+      var diet = 'balanced';
+      var bmr = 0;
+      var tdee = 0;
+      var target = 0;
+      var calc = null;
+
+      var KCAL_PER_KG = 7700;
+      var FLOOR = { female: 1200, male: 1500 };
+      var RATE_LB = { '0.25': '0.5 lb', '0.5': '1 lb', '1': '2 lb' };
+      var SLIDER = {
+        lose: { kg: [50, 10], lbs: [100, 20] },
+        gain: { kg: [30, 5], lbs: [60, 10] }
+      };
+
+      // Sehat engine constants (exact bodyweight-first v7 rules)
+      var P_GKG = {
+        balanced:    { lose: 2.0, maintain: 1.8, gain: 1.8 },
+        lowfat:      { lose: 2.0, maintain: 1.8, gain: 1.8 },
+        lowcarb:     { lose: 2.0, maintain: 1.8, gain: 1.8 },
+        highprotein: { lose: 2.4, maintain: 2.2, gain: 2.2 }
+      };
+      var F_GKG = { balanced: 0.9, lowfat: 0.7, lowcarb: 0.9, highprotein: 0.8 };
+
+      var P_MIN_GKG = 1.6;
+      var P_MAX_G = 220;
+      var F_BAND = { min: 0.7, max: 1.0 };
+      var F_PCT = { min: 0.20, max: 0.35 };
+      var F_SOFT_GKG = 0.6;
+      var F_HARD_G = { male: 50, female: 40 };
+      var C_MIN_G = 25;
+      var LC_MAX_G = 100;
+      var LC_MAX_PCT = 0.20;
+      var CS_MIN = 5, CS_MAX = 90;
+
+      var customPct = { p: 30, c: 45, f: 25 };
+      var lastPct = null;
+      var lastSummaryText = '';
+
+      function resultsVisible() {
+        return !$('resultsPanel').classList.contains('hidden');
+      }
+
+      function dirOf(rate) {
+        return rate < 0 ? 'lose' : (rate > 0 ? 'gain' : 'maintain');
+      }
+
+      function uLabel() { return unit === 'metric' ? 'kg' : 'lbs'; }
+      function fmtKcal(n) { return Math.round(n).toLocaleString('en-IN'); }
+      function fmtWeight(kg) {
+        return unit === 'metric' ? Math.round(kg) + ' kg' : Math.round(kg * 2.20462) + ' lbs';
+      }
+      function goalRateText(rate) {
+        var r = String(Math.abs(rate));
+        return unit === 'metric' ? r + ' kg' : RATE_LB[r];
+      }
+      function rateText(kgPerWeek) {
+        var v = Math.abs(kgPerWeek);
+        if (unit === 'metric') return (Math.round(v * 20) / 20).toString() + ' kg';
+        return (Math.round(v * 2.20462 * 10) / 10).toString() + ' lb';
+      }
+
+      function bmiCategory(bmi) {
+        if (bmi < 18.5) return 'Underweight';
+        if (bmi < 25) return 'Healthy range';
+        if (bmi < 30) return 'Overweight';
+        return 'Obese';
+      }
+
+      function referenceWeight(weightKg, heightCm) {
+        var m = (heightCm || 0) / 100;
+        if (!m) return weightKg;
+        var bmi = weightKg / (m * m);
+        if (bmi <= 30) return weightKg;
+        var w25 = 25 * m * m;
+        return w25 + 0.4 * (weightKg - w25);
+      }
+
+      function bodyRefs() {
+        var refW = referenceWeight(calc.weightKg, calc.heightCm);
+        var fHardG = F_HARD_G[calc.gender];
+        return {
+          refW: refW,
+          adjusted: refW < calc.weightKg - 0.5,
+          fHardG: fHardG,
+          fFloorG: Math.max(F_SOFT_GKG * refW, fHardG)
+        };
+      }
+
+      function computeSehats() {
+        var dir = dirOf(calc.rate);
+        var b = bodyRefs();
+        var refW = b.refW, adjusted = b.adjusted, fHardG = b.fHardG, fFloorG = b.fFloorG;
+        var pPerKg = P_GKG[diet][dir];
+
+        // Step 1: protein from body weight
+        var pIdeal = pPerKg * refW;
+        var pG = Math.min(pIdeal, P_MAX_G);
+        var pCapped = pIdeal > P_MAX_G;
+        var pMinG = Math.min(P_MIN_GKG * refW, pG);
+
+        var fG, cG, need, slack, take;
+        var fFloored = false;
+        var pTrimmed = false;
+        var lcCapped = false;
+
+        // Step 2: fat inside band, clamped by calorie share, then floored
+        fG = F_GKG[diet] * refW;
+        fG = Math.max(F_BAND.min * refW, Math.min(F_BAND.max * refW, fG));
+        fG = Math.max(F_PCT.min * target / 9, Math.min(F_PCT.max * target / 9, fG));
+        if (fG < fFloorG) {
+          fG = fFloorG;
+          fFloored = true;
+        }
+
+        // Step 3: carbs fill remaining calories
+        cG = (target - 4 * pG - 9 * fG) / 4;
+
+        // Low-carb cap hands difference back to fat
+        var lcCap = Math.min(LC_MAX_G, LC_MAX_PCT * target / 4);
+        if (diet === 'lowcarb' && cG > lcCap) {
+          cG = lcCap;
+          fG = (target - 4 * pG - 4 * cG) / 9;
+          lcCapped = true;
+        }
+
+        // Guard minimum carbs
+        need = (C_MIN_G - cG) * 4;
+        if (need > 0) {
+          slack = Math.max(0, fG - fHardG) * 9;
+          take = Math.min(need, slack);
+          fG -= take / 9;
+          need -= take;
+          if (fG <= fFloorG + 0.01) fFloored = true;
+        }
+        if (need > 0) {
+          slack = Math.max(0, pG - pMinG) * 4;
+          take = Math.min(need, slack);
+          if (take > 0) {
+            pG -= take / 4;
+            pTrimmed = true;
+          }
+        }
+
+        cG = (target - 4 * pG - 9 * fG) / 4;
+        if (cG < 0) {
+          fG = Math.max(fHardG, Math.min(fG, (target - 4 * pG * 0.8) / 9));
+          pG = Math.max(0, (target - 9 * fG) / 4);
+          cG = 0;
+          pTrimmed = true;
+          fFloored = true;
+        }
+
+        // Round grams together to minimize calorie drift
+        var pR = Math.max(0, Math.round(pG));
+        var best = null;
+        var fOpts = [Math.floor(fG), Math.ceil(fG)];
+        for (var i = 0; i < fOpts.length; i++) {
+          var fR = Math.max(0, fOpts[i]);
+          if (fR + 0.5 < fHardG && fG >= fHardG) continue;
+          var cEx = (target - 4 * pR - 9 * fR) / 4;
+          var cOpts = [Math.floor(cEx), Math.ceil(cEx)];
+          for (var j = 0; j < cOpts.length; j++) {
+            var cR = Math.max(0, cOpts[j]);
+            var drift = Math.abs(4 * pR + 4 * cR + 9 * fR - target);
+            if (!best || drift < best.drift) {
+              best = { p: pR, c: cR, f: fR, drift: drift };
+            }
+          }
+        }
+        if (!best) {
+          best = { p: pR, c: Math.max(0, Math.round(cG)), f: Math.max(0, Math.round(fG)) };
+        }
+
+        return {
+          pG: best.p, cG: best.c, fG: best.f,
+          pPerKg: pPerKg, refW: refW, adjusted: adjusted,
+          pCapped: pCapped, pTrimmed: pTrimmed, fHardG: fHardG,
+          lcCapped: lcCapped, fFloored: fFloored, fFloorG: Math.round(fFloorG), dir: dir
+        };
+      }
+
+      function SehatNote(m) {
+        if (m.custom) {
+          var own = ['You\u2019re setting this split yourself.'];
+          var flags = [];
+          var pSafe = Math.round(P_MIN_GKG * m.refW);
+          if (m.fG < m.fHardG) {
+            flags.push('fat is below the ' + m.fHardG + ' g minimum for hormone production and vitamin absorption');
+          }
+          if (m.pG < pSafe) {
+            flags.push('protein is below the ' + pSafe + ' g guideline to protect muscle at your body weight');
+          }
+          if (flags.length) {
+            own.push('Worth knowing: ' + flags.join(', and ') + '.');
+          } else {
+            own.push('This custom split keeps protein and fat within sensible limits for your body weight.');
+          }
+          return own.join(' ');
+        }
+
+        var s = [];
+        var per = m.pPerKg.toFixed(1) + ' g per kg';
+        if (m.pTrimmed) {
+          s.push('At this calorie target something has to give, so protein sits slightly below ' + per + ' and fat is at its minimum.');
+        } else if (m.dir === 'lose') {
+          s.push('Protein is set from your body weight (' + per + '), keeping it high enough to protect muscle in a calorie deficit.');
+        } else if (m.dir === 'gain') {
+          s.push('Protein is set from your body weight (' + per + '), keeping it steady as you add calories.');
+        } else {
+          s.push('Protein is set from your body weight (' + per + '), rather than a fixed percentage of calories.');
+        }
+
+        if (m.adjusted) {
+          s.push('Based on an adjusted reference weight of ' + fmtWeight(m.refW) + ' (BMI over 30) so the target stays realistic.');
+        } else if (m.pCapped) {
+          s.push('Protein is capped at ' + P_MAX_G + ' g.');
+        }
+
+        if (diet === 'lowcarb' && m.lcCapped) {
+          s.push('Carbs are capped at ' + m.cG + ' g and fat takes the remaining calories.');
+        } else if (diet === 'lowcarb') {
+          s.push('Your calorie target already places carbs below the low-carb cap, matching Balanced.');
+        } else if (m.fFloored && !m.pTrimmed) {
+          s.push('Fat is held at its ' + m.fFloorG + ' g floor for hormone and vitamin health, and carbs fill what is left.');
+        } else if (!m.pTrimmed) {
+          s.push('Fat covers hormone health and vitamin absorption, and carbs fill what is left.');
+        }
+        return s.join(' ');
+      }
+
+      // Custom split sliders
+      function clampPct(v) { return Math.max(CS_MIN, Math.min(CS_MAX, v)); }
+
+      function rebalance(key, value) {
+        var others = ['p', 'c', 'f'].filter(function (k) { return k !== key; });
+        var v = clampPct(Math.round(value));
+        var rem = 100 - v;
+        var b = customPct[others[0]], c = customPct[others[1]];
+        var sum = b + c;
+        var nb = Math.round(sum > 0 ? rem * (b / sum) : rem / 2);
+        var nc = rem - nb;
+        if (nb < CS_MIN) { nb = CS_MIN; nc = rem - nb; }
+        if (nc < CS_MIN) { nc = CS_MIN; nb = rem - nc; }
+        if (nb > CS_MAX) { nb = CS_MAX; nc = rem - nb; }
+        if (nc > CS_MAX) { nc = CS_MAX; nb = rem - nc; }
+        customPct[key] = v;
+        customPct[others[0]] = nb;
+        customPct[others[1]] = nc;
+      }
+
+      function seedCustom(pct) {
+        var p = clampPct(pct.p), f = clampPct(pct.f);
+        var c = 100 - p - f;
+        if (c < CS_MIN) {
+          var over = CS_MIN - c;
+          c = CS_MIN;
+          if (p >= f) p -= over; else f -= over;
+        } else if (c > CS_MAX) {
+          var under = c - CS_MAX;
+          c = CS_MAX;
+          if (p <= f) p += under; else f += under;
+        }
+        customPct = { p: p, c: c, f: f };
+      }
+
+      function syncSliders(m) {
+        qa('.cs-slider').forEach(function (el) {
+          var k = el.dataset.Sehat;
+          if (parseInt(el.value, 10) !== customPct[k]) el.value = customPct[k];
+        });
+        if (!m) return;
+        $('csVP').textContent = m.pPct + '% \u00b7 ' + m.pG + ' g';
+        $('csVC').textContent = m.cPct + '% \u00b7 ' + m.cG + ' g';
+        $('csVF').textContent = m.fPct + '% \u00b7 ' + m.fG + ' g';
+      }
+
+      qa('.cs-slider').forEach(function (el) {
+        el.addEventListener('input', function () {
+          rebalance(el.dataset.Sehat, parseInt(el.value, 10));
+          updateSehats();
+        });
+      });
+
+      function SehatSplit() {
+        if (diet === 'custom') {
+          var b = bodyRefs();
+          var pG = Math.max(0, Math.round(target * customPct.p / 400));
+          var cEx = target * customPct.c / 400;
+          var fEx = target * customPct.f / 900;
+          var pick = null;
+          [Math.floor(fEx), Math.ceil(fEx)].forEach(function (fR) {
+            [Math.floor(cEx), Math.ceil(cEx)].forEach(function (cR) {
+              var d = Math.abs(pG * 4 + cR * 4 + fR * 9 - target);
+              if (!pick || d < pick.d) pick = { c: Math.max(0, cR), f: Math.max(0, fR), d: d };
+            });
+          });
+          return {
+            custom: true,
+            pG: pG, cG: pick.c, fG: pick.f,
+            pCal: pG * 4, cCal: pick.c * 4, fCal: pick.f * 9,
+            pPct: customPct.p, cPct: customPct.c, fPct: customPct.f,
+            pFrac: customPct.p / 100, cFrac: customPct.c / 100, fFrac: customPct.f / 100,
+            refW: b.refW, adjusted: b.refW < calc.weightKg - 0.5, fHardG: b.fHardG, fFloorG: Math.round(b.fFloorG)
+          };
+        }
+        var m = computeSehats();
+        m.custom = false;
+        m.pCal = m.pG * 4;
+        m.cCal = m.cG * 4;
+        m.fCal = m.fG * 9;
+        var tot = m.pCal + m.cCal + m.fCal || 1;
+        m.pFrac = m.pCal / tot;
+        m.cFrac = m.cCal / tot;
+        m.fFrac = m.fCal / tot;
+        m.pPct = Math.round(m.pFrac * 100);
+        m.fPct = Math.round(m.fFrac * 100);
+        m.cPct = Math.max(0, 100 - m.pPct - m.fPct);
+        return m;
+      }
+
+      // Unit switch
+      qa('.toggle button[data-unit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.dataset.unit === unit) return;
+          var prev = unit;
+          unit = btn.dataset.unit;
+          qa('.toggle button[data-unit]').forEach(function (b) {
+            var active = b.dataset.unit === unit;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          var isM = unit === 'metric';
+          $('weightUnit').textContent = isM ? 'kg' : 'lbs';
+          show($('heightMetricField'), isM);
+          show($('heightImperialField'), !isM);
+          $('weight').placeholder = isM ? '70' : '154';
+
+          // Convert existing typed values nicely so switching units feels seamless
+          var wVal = parseFloat($('weight').value);
+          if (!isNaN(wVal)) {
+            $('weight').value = isM ? (wVal * 0.453592).toFixed(1) : Math.round(wVal * 2.20462);
+          }
+          if (isM) {
+            var ft = parseFloat($('heightFt').value);
+            var inch = parseFloat($('heightIn').value) || 0;
+            if (!isNaN(ft)) $('heightCm').value = Math.round((ft * 12 + inch) * 2.54);
+          } else {
+            var cm = parseFloat($('heightCm').value);
+            if (!isNaN(cm)) {
+              var totalIn = Math.round(cm / 2.54);
+              $('heightFt').value = Math.floor(totalIn / 12);
+              $('heightIn').value = totalIn % 12;
+            }
+          }
+
+          if (resultsVisible() && calc && dirOf(calc.rate) !== 'maintain') {
+            var val = parseFloat($('tlRange').value);
+            var inKg = prev === 'metric' ? val : val * 0.453592;
+            setupSlider(dirOf(calc.rate), isM ? inKg : inKg * 2.20462);
+          }
+          if (resultsVisible() && calc) {
+            updateSehats();
+            renderGoal();
+          }
+        });
+      });
+
+      // Diet tabs
+      qa('.diet-tabs button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.dataset.diet === diet) return;
+          diet = btn.dataset.diet;
+          qa('.diet-tabs button').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          if (diet === 'custom' && lastPct) seedCustom(lastPct);
+          show($('customBox'), diet === 'custom');
+          if (target > 0) updateSehats();
+        });
+      });
+
+      // Timeline slider
+      $('tlRange').addEventListener('input', updateSlider);
+
+      function setupSlider(dir, value) {
+        var cfg = SLIDER[dir][uLabel()];
+        var el = $('tlRange');
+        el.max = cfg[0];
+        el.value = Math.max(1, Math.min(cfg[0], Math.round(value == null ? cfg[1] : value)));
+        $('sliderMin').textContent = '1 ' + uLabel();
+        $('sliderMax').textContent = cfg[0] + ' ' + uLabel();
+        $('sliderTitle').textContent = (dir === 'lose' ? 'How much do you want to lose? (' : 'How much do you want to gain? (') + uLabel() + ')';
+      }
+
+      function updateSlider() {
+        var slider = $('tlRange');
+        var val = parseInt(slider.value, 10);
+        var bubble = $('sliderBubble');
+        bubble.textContent = val;
+        var pct = (val - slider.min) / (slider.max - slider.min);
+        bubble.style.left = 'calc(' + (pct * 100) + '% - ' + (pct * 34) + 'px)';
+        renderTimeline(val);
+      }
+
+      function renderTimeline(amount) {
+        if (!calc || dirOf(calc.rate) === 'maintain' || calc.noDeficit) return;
+        var amountKg = unit === 'metric' ? amount : amount * 0.453592;
+        var weeks = amountKg / Math.abs(calc.actualRate);
+        var days = Math.round(weeks * 7);
+        var when;
+        if (weeks < 1) {
+          when = 'in about ' + days + (days === 1 ? ' day' : ' days');
+        } else {
+          var w = Math.round(weeks);
+          when = 'in about ' + w + (w === 1 ? ' week' : ' weeks');
+          if (w >= 9) when += ' (about ' + Math.round(weeks / 4.345) + ' months)';
+        }
+        var date = new Date(Date.now() + days * 86400000);
+        var dateTxt = date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        $('rMain').textContent = dirOf(calc.rate) === 'lose' ? "You'll lose" : "You'll gain";
+        $('rHighlight').innerHTML = amount + ' ' + uLabel() + '<span>' + when + '</span><span class="rdate">Around ' + dateTxt + '</span>';
+      }
+
+      function renderGoal() {
+        var dir = dirOf(calc.rate);
+        var diff = Math.round(target - tdee);
+
+        if (dir === 'maintain') {
+          $('calLabel').textContent = 'Daily calories to maintain weight';
+          $('calSub').textContent = 'Matches your estimated maintenance (TDEE).';
+        } else if (calc.noDeficit) {
+          $('calLabel').textContent = 'Daily calories to maintain weight';
+          $('calSub').textContent = 'A safe deficit isn\u2019t possible at this activity level.';
+        } else if (calc.floored) {
+          $('calLabel').textContent = 'Daily calories to lose weight';
+          $('calSub').textContent = fmtKcal(-diff) + ' kcal below your maintenance of ' + fmtKcal(tdee) + ' kcal.';
+        } else {
+          $('calLabel').textContent = 'Daily calories to ' + dir + ' ' + goalRateText(calc.rate) + ' a week';
+          $('calSub').textContent = fmtKcal(Math.abs(diff)) + ' kcal ' + (diff < 0 ? 'below' : 'above') + ' your maintenance of ' + fmtKcal(tdee) + ' kcal.';
+        }
+
+        var notes = [];
+        var who = calc.gender === 'female' ? 'women' : 'men';
+        if (calc.noDeficit) {
+          notes.push('Your maintenance calories are already at or below ' + fmtKcal(calc.floor) + ' kcal, the usual minimum for ' + who + ' without medical supervision, so this calculator won\u2019t set a deficit.');
+        } else if (calc.floored) {
+          notes.push('Losing ' + goalRateText(calc.rate) + ' a week would mean eating ' + fmtKcal(calc.rawTarget) + ' kcal/day. The target is floored at ' + fmtKcal(calc.floor) + ' kcal, which equals about ' + rateText(calc.actualRate) + ' per week.');
+        }
+        if (dir === 'lose' && calc.age < 18) {
+          notes.push('You\u2019re still growing, so speak with a doctor before cutting calories.');
+        }
+        if (dir === 'lose' && !calc.noDeficit && Math.abs(calc.actualRate) > calc.weightKg * 0.01) {
+          var lo = calc.weightKg * 0.005, hi = calc.weightKg * 0.01;
+          notes.push('This pace is faster than the 0.5\u20131% of body weight per week usually recommended to retain muscle (about ' + rateText(lo).replace(/ (kg|lb)$/, '') + '\u2013' + rateText(hi) + '/week for you).');
+        }
+        if (dir === 'gain' && calc.rate >= 1) {
+          notes.push('At this pace much of the weight gained will likely be fat. A slower surplus keeps a higher share as muscle.');
+        }
+
+        var noteEl = $('goalNote');
+        noteEl.innerHTML = notes.map(function (n) { return '<p>' + n + '</p>'; }).join('');
+        show(noteEl, notes.length > 0);
+
+        var hasTimeline = dir !== 'maintain' && !calc.noDeficit;
+        show($('timelineBox'), hasTimeline);
+        if (hasTimeline) updateSlider();
+      }
+
+      function fieldSpecs() {
+        var m = unit === 'metric';
+        var specs = [
+          { el: $('age'), label: 'age', min: 15, max: 100, unit: 'years' },
+          { el: $('weight'), label: 'weight', min: m ? 30 : 66, max: m ? 300 : 660, unit: m ? 'kg' : 'lbs' }
+        ];
+        specs.push(m
+          ? { el: $('heightCm'), label: 'height', min: 100, max: 250, unit: 'cm' }
+          : { el: $('heightFt'), label: 'height', min: 3, max: 8, unit: 'ft' });
+        return specs;
+      }
+
+      function validate(loud) {
+        var firstBad = null;
+        fieldSpecs().forEach(function (f) {
+          var v = parseFloat(f.el.value);
+          var empty = f.el.value === '' || isNaN(v);
+          var ok = !empty && v >= f.min && v <= f.max;
+          if (loud) {
+            f.el.classList.toggle('input-error', !ok);
+            f.el.setAttribute('aria-invalid', ok ? 'false' : 'true');
+          }
+          if (!ok && !firstBad) firstBad = { f: f, empty: empty };
+        });
+
+        if (!loud) return !firstBad;
+
+        var msg = $('errorMsg');
+        if (firstBad) {
+          msg.textContent = firstBad.empty
+            ? 'Enter your ' + firstBad.f.label + ' to calculate.'
+            : 'Your ' + firstBad.f.label + ' should be between ' + firstBad.f.min + ' and ' + firstBad.f.max + ' ' + firstBad.f.unit + '.';
+          show(msg, true);
+          firstBad.f.el.classList.add('shake');
+          setTimeout(function () { firstBad.f.el.classList.remove('shake'); }, 350);
+          firstBad.f.el.focus();
+          return false;
+        }
+        msg.textContent = '';
+        show(msg, false);
+        return true;
+      }
+
+      function calculate(loud) {
+        if (!validate(loud)) return;
+
+        var gender = document.querySelector('input[name="gender"]:checked').value;
+        var age = parseFloat($('age').value);
+        var weightKg, heightCm;
+
+        if (unit === 'metric') {
+          weightKg = parseFloat($('weight').value);
+          heightCm = parseFloat($('heightCm').value);
+        } else {
+          weightKg = parseFloat($('weight').value) * 0.453592;
+          var ft = parseFloat($('heightFt').value) || 0;
+          var inch = parseFloat($('heightIn').value) || 0;
+          heightCm = (ft * 12 + inch) * 2.54;
+        }
+
+        var activity = parseFloat($('activity').value);
+        var rate = parseFloat($('goal').value);
+
+        // Mifflin-St Jeor
+        bmr = gender === 'male'
+          ? 10 * weightKg + 6.25 * heightCm - 5 * age + 5
+          : 10 * weightKg + 6.25 * heightCm - 5 * age - 161;
+        tdee = Math.round(bmr * activity);
+
+        var rawTarget = Math.round(tdee + rate * KCAL_PER_KG / 7);
+        var floor = FLOOR[gender];
+        target = rawTarget;
+        var floored = false;
+        if (rate < 0 && target < floor) {
+          target = floor;
+          floored = true;
+        }
+        var actualRate = (target - tdee) * 7 / KCAL_PER_KG;
+        var noDeficit = rate < 0 && actualRate > -0.05;
+        if (noDeficit) {
+          target = tdee;
+          actualRate = 0;
+        }
+
+        var prevDir = calc ? dirOf(calc.rate) : null;
+        calc = {
+          rate: rate,
+          actualRate: actualRate,
+          weightKg: weightKg,
+          heightCm: heightCm,
+          gender: gender,
+          age: age,
+          rawTarget: rawTarget,
+          floor: floor,
+          floored: floored,
+          noDeficit: noDeficit
+        };
+
+        var dir = dirOf(rate);
+        if (dir !== 'maintain' && dir !== prevDir) setupSlider(dir, null);
+
+        show($('placeholder'), false);
+        var panel = $('resultsPanel');
+        show(panel, true);
+        requestAnimationFrame(function () { panel.classList.add('visible'); });
+
+        updateSehats();
+        renderGoal();
+
+        if (loud && window.matchMedia && window.matchMedia('(max-width: 880px)').matches) {
+          $('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function updateSehats() {
+        if (!calc) return;
+        var m = SehatSplit();
+        lastPct = { p: m.pPct, c: m.cPct, f: m.fPct };
+
+        $('calValue').textContent = fmtKcal(target);
+        $('donutCal').textContent = target;
+
+        $('tpg').textContent = m.pG + 'g';
+        $('tpc').textContent = m.pCal;
+        $('tpp').textContent = m.pPct + '%';
+
+        $('tcg').textContent = m.cG + 'g';
+        $('tcc').textContent = m.cCal;
+        $('tcp').textContent = m.cPct + '%';
+
+        $('tfg').textContent = m.fG + 'g';
+        $('tfc').textContent = m.fCal;
+        $('tfp').textContent = m.fPct + '%';
+
+        var circ = 2 * Math.PI * 50;
+        var pL = circ * m.pFrac;
+        var cL = circ * m.cFrac;
+        var fL = circ * m.fFrac;
+
+        $('dProtein').setAttribute('stroke-dasharray', pL + ' ' + circ);
+        $('dProtein').setAttribute('stroke-dashoffset', '0');
+        $('dCarbs').setAttribute('stroke-dasharray', cL + ' ' + circ);
+        $('dCarbs').setAttribute('stroke-dashoffset', String(-pL));
+        $('dFat').setAttribute('stroke-dasharray', fL + ' ' + circ);
+        $('dFat').setAttribute('stroke-dashoffset', String(-(pL + cL)));
+
+        $('barP').style.width = m.pPct + '%';
+        $('barC').style.width = m.cPct + '%';
+        $('barF').style.width = m.fPct + '%';
+
+        $('SehatNote').textContent = SehatNote(m);
+        if (diet === 'custom') syncSliders(m);
+
+        // Additional reference metrics
+        var fiberG = Math.round((target / 1000) * 14);
+        var waterL = (calc.weightKg * 0.035).toFixed(1);
+        var hM = calc.heightCm / 100;
+        var bmi = calc.weightKg / (hM * hM);
+
+        $('statBmr').textContent = fmtKcal(bmr);
+        $('statTdee').textContent = fmtKcal(tdee);
+        $('statFiber').textContent = fiberG + ' g';
+        $('statWater').textContent = waterL + ' L';
+        $('statBmi').textContent = bmi.toFixed(1) + ' (' + bmiCategory(bmi) + ')';
+        $('statRefW').textContent = m.adjusted
+          ? 'Ref wt: ' + fmtWeight(m.refW)
+          : 'Actual wt used';
+
+        // Per-meal splits
+        $('m3Cal').textContent = fmtKcal(target / 3) + ' kcal';
+        $('m3Sehats').textContent = Math.round(m.pG / 3) + 'g P · ' + Math.round(m.cG / 3) + 'g C · ' + Math.round(m.fG / 3) + 'g F';
+        $('m4Cal').textContent = fmtKcal(target / 4) + ' kcal';
+        $('m4Sehats').textContent = Math.round(m.pG / 4) + 'g P · ' + Math.round(m.cG / 4) + 'g C · ' + Math.round(m.fG / 4) + 'g F';
+
+        var activeDietName = document.querySelector('.diet-tabs button.active').textContent;
+        lastSummaryText = [
+          'Daily Nutrition Plan (' + activeDietName + ')',
+          'Calories: ' + fmtKcal(target) + ' kcal (BMR: ' + fmtKcal(bmr) + ', TDEE: ' + fmtKcal(tdee) + ')',
+          'Protein: ' + m.pG + ' g (' + m.pCal + ' kcal, ' + m.pPct + '%)',
+          'Carbs:   ' + m.cG + ' g (' + m.cCal + ' kcal, ' + m.cPct + '%)',
+          'Fat:     ' + m.fG + ' g (' + m.fCal + ' kcal, ' + m.fPct + '%)',
+          'Guide — Fiber: ~' + fiberG + ' g/day | Water: ~' + waterL + ' L/day'
+        ].join('\n');
+      }
+
+      // Wire events
+      $('calcBtn').addEventListener('click', function () { calculate(true); });
+
+      qa('#inputCard input, #inputCard select').forEach(function (el) {
+        el.addEventListener('input', function () {
+          if (resultsVisible()) calculate(false);
+        });
+      });
+
+      $('inputCard').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+          e.preventDefault();
+          calculate(true);
+        }
+      });
+
+      // Example profiles
+      var samples = {
+        cut:      { gender: 'male', age: 28, weightKg: 78, heightCm: 176, activity: '1.55', goal: '-0.5' },
+        maintain: { gender: 'female', age: 26, weightKg: 62, heightCm: 165, activity: '1.375', goal: '0' },
+        bulk:     { gender: 'male', age: 22, weightKg: 70, heightCm: 178, activity: '1.55', goal: '0.25' }
+      };
+
+      qa('.chip-btn[data-sample]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var s = samples[btn.dataset.sample];
+          if (!s) return;
+          if (unit !== 'metric') {
+            document.querySelector('.toggle button[data-unit="metric"]').click();
+          }
+          document.querySelector('input[name="gender"][value="' + s.gender + '"]').checked = true;
+          $('age').value = s.age;
+          $('weight').value = s.weightKg;
+          $('heightCm').value = s.heightCm;
+          $('activity').value = s.activity;
+          $('goal').value = s.goal;
+          calculate(true);
+        });
+      });
+
+      // Copy button
+      $('copyBtn').addEventListener('click', function () {
+        if (!lastSummaryText) return;
+        var btn = $('copyBtn');
+        var done = function () {
+          btn.textContent = 'Copied!';
+          setTimeout(function () { btn.textContent = 'Copy summary'; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastSummaryText).then(done).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        function fallbackCopy() {
+          var ta = document.createElement('textarea');
+          ta.value = lastSummaryText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); done(); } catch (err) {}
+          document.body.removeChild(ta);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
