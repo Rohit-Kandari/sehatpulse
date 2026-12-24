@@ -192,35 +192,148 @@ window.SehatAssistant = (function () {
     }
   }
 
+  var speechSessionId = 0;
+
+  function cleanTextForSpeech(text) {
+    var s = String(text || '')
+      // Keep link label, drop URL
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, '')
+      // Remove emojis, pictographs, dingbats, variation selectors, and ZWJ
+      .replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, '')
+      .replace(/[\u2600-\u27BF\uFE00-\uFE0F\u200D]/g, '')
+      // Remove markdown formatting characters
+      .replace(/[`~•*_#>]+/g, ' ')
+      // Turn newlines into clean pauses without doubling punctuation
+      .replace(/([.!?।])\s*\n+/g, '$1 ')
+      .replace(/\n+/g, '. ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/([.!?।])\s*[.!?।]+/g, '$1')
+      .trim();
+    return s;
+  }
+
+  function splitIntoSpeechChunks(text, maxLen) {
+    var limit = maxLen || 160;
+    var rawParts = text.split(/(?<=[.!?।])\s+/);
+    var chunks = [];
+    var current = '';
+
+    for (var i = 0; i < rawParts.length; i++) {
+      var part = rawParts[i].trim();
+      if (!part) continue;
+      if ((current + ' ' + part).trim().length <= limit) {
+        current = (current + ' ' + part).trim();
+      } else {
+        if (current) chunks.push(current);
+        if (part.length <= limit) {
+          current = part;
+        } else {
+          // Split overly long sentences at commas/clauses
+          var subParts = part.split(/(?<=[,;:])\s+/);
+          current = '';
+          for (var j = 0; j < subParts.length; j++) {
+            var sub = subParts[j].trim();
+            if (!sub) continue;
+            if ((current + ' ' + sub).trim().length <= limit) {
+              current = (current + ' ' + sub).trim();
+            } else {
+              if (current) chunks.push(current);
+              current = sub;
+            }
+          }
+        }
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
+  function pickBestVoice(voices, desiredLang) {
+    if (!voices || !voices.length) return null;
+    var langPrefix = (desiredLang || 'en-IN').split('-')[0].toLowerCase();
+
+    function scoreVoice(v) {
+      var score = 0;
+      var vLang = (v.lang || '').toLowerCase();
+      var name = (v.name || '').toLowerCase();
+      if (vLang === (desiredLang || '').toLowerCase()) score += 40;
+      else if (vLang.indexOf(langPrefix) === 0) score += 20;
+      else if (vLang.indexOf('en-in') === 0) score += 10;
+      else if (vLang.indexOf('en') === 0) score += 5;
+
+      // Prefer natural/neural/Google voices over robotic local voices
+      if (name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 30;
+      if (name.indexOf('google') !== -1) score += 25;
+      if (!v.localService) score += 15;
+      return score;
+    }
+
+    var sorted = voices.slice().sort(function (a, b) {
+      return scoreVoice(b) - scoreVoice(a);
+    });
+    return sorted[0] || null;
+  }
+
   function speak(text, opts) {
     if (!('speechSynthesis' in window)) return;
+    speechSessionId += 1;
+    var currentSession = speechSessionId;
     window.speechSynthesis.cancel();
-    var clean = String(text || '')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/[•*_#]+/g, '')
-      .replace(/\n+/g, '. ');
-    var utter = new SpeechSynthesisUtterance(clean);
-    var desiredLang = (opts && opts.lang) || 'hi-IN';
-    utter.lang = desiredLang;
-    utter.rate = (opts && opts.rate) || 0.92;
-    utter.pitch = 1.0;
 
-    var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-    var match = voices.find(function (v) { return v.lang === desiredLang; }) ||
-                voices.find(function (v) { return v.lang && v.lang.indexOf('hi') === 0; }) ||
-                voices.find(function (v) { return v.lang && v.lang.indexOf('en-IN') === 0; }) ||
-                voices.find(function (v) { return v.lang && v.lang.indexOf('en') === 0; });
-    if (match) utter.voice = match;
-
-    if (opts && opts.onStart) utter.onstart = opts.onStart;
-    if (opts && opts.onEnd) {
-      utter.onend = opts.onEnd;
-      utter.onerror = opts.onEnd;
+    var clean = cleanTextForSpeech(text);
+    if (!clean) {
+      if (opts && opts.onEnd) opts.onEnd();
+      return;
     }
-    window.speechSynthesis.speak(utter);
+
+    var chunks = splitIntoSpeechChunks(clean, 160);
+    var desiredLang = (opts && opts.lang) || 'en-IN';
+    var rate = (opts && opts.rate) || 0.96;
+    var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    var bestVoice = pickBestVoice(voices, desiredLang);
+    var idx = 0;
+    var started = false;
+
+    function speakNext() {
+      if (currentSession !== speechSessionId) return;
+      if (idx >= chunks.length) {
+        if (opts && opts.onEnd) opts.onEnd();
+        return;
+      }
+
+      var utter = new SpeechSynthesisUtterance(chunks[idx]);
+      utter.lang = desiredLang;
+      utter.rate = rate;
+      utter.pitch = 1.0;
+      if (bestVoice) utter.voice = bestVoice;
+
+      utter.onstart = function () {
+        if (currentSession !== speechSessionId) return;
+        if (!started) {
+          started = true;
+          if (opts && opts.onStart) opts.onStart();
+        }
+      };
+      utter.onend = function () {
+        if (currentSession !== speechSessionId) return;
+        idx += 1;
+        speakNext();
+      };
+      utter.onerror = function () {
+        if (currentSession !== speechSessionId) return;
+        if (opts && opts.onEnd) opts.onEnd();
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    // Brief delay after cancel() prevents Chrome/Android TTS stuttering
+    setTimeout(speakNext, 40);
   }
 
   function stopSpeaking() {
+    speechSessionId += 1;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 
