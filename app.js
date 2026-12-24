@@ -806,19 +806,6 @@
     $('speechSupportNote').textContent = 'Voice mic ke liye Chrome/Edge use karein. Text chat & bolne wale jawab chalte rahenge!';
   }
 
-  // AI provider key status
-  function syncKeyUI() {
-    var src = window.SehatAssistant.getKeySource();
-    var model = window.SehatAssistant.getConfigModel();
-    if (src.from === 'vercel-env') {
-      $('keyStatus').textContent = 'Mode: Live AI ON (Vercel OpenRouter • ' + model + ')';
-    } else if (src.from === 'config.js') {
-      $('keyStatus').textContent = 'Mode: Live AI ON (config.js • ' + model + ')';
-    } else {
-      $('keyStatus').textContent = 'Mode: Key missing — add it in config.js';
-    }
-  }
-
   // ── Boot ──────────────────────────────────────────
   loadState();
   applyEasyRead();
@@ -829,7 +816,6 @@
   renderPlate();
   renderCareCards();
   initChatWelcome();
-  syncKeyUI();
 
   // Restore saved calculator inputs if present
   if (state.calc) {
