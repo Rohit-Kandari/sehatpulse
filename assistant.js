@@ -71,8 +71,9 @@ window.SehatAssistant = (function () {
       '- If the user writes or speaks in Hindi or Hinglish, respond naturally in clear, polite Hindi or Hinglish.',
       'CONSULTATION STYLE:',
       '- Maintain continuity with earlier messages in the conversation and provide natural follow-up guidance.',
+      '- Write in a warm, natural, conversational speaking style (clear, flowing sentences with natural pauses) so replies sound human when read aloud.',
+      '- Avoid heavy formatting, parentheses, or robotic bullet lists; use smooth, easy-to-follow sentences instead.',
       '- Provide practical, evidence-informed, Indian home-friendly nutrition and lifestyle guidance.',
-      '- Structure key recommendations in concise, easy-to-read points.',
       '- When important context is missing, ask 1–2 brief, helpful follow-up questions at the end.',
       '- For serious red-flag symptoms, advise consulting a qualified physician or visiting a hospital promptly.',
       '- Keep responses crisp and focused.',
@@ -193,6 +194,14 @@ window.SehatAssistant = (function () {
   }
 
   var speechSessionId = 0;
+  var speechKeepAlive = null;
+
+  function clearSpeechKeepAlive() {
+    if (speechKeepAlive) {
+      clearInterval(speechKeepAlive);
+      speechKeepAlive = null;
+    }
+  }
 
   // Preload voices so Chrome populates speechSynthesis.getVoices() early
   if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
@@ -210,11 +219,23 @@ window.SehatAssistant = (function () {
       .replace(/[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, '')
       .replace(/[\u2600-\u27BF\uFE00-\uFE0F\u200D]/g, '')
       // Remove markdown formatting and brackets
-      .replace(/[`~•*_#>(){}\[\]]+/g, ' ')
-      // Turn dashes, colons, and ellipses into gentle breathing pauses
+      .replace(/[`•*_#>(){}\[\]]+/g, ' ')
+      // Pronounce common nutrition/health abbreviations naturally
+      .replace(/(\d+)\s*kcal\b/gi, '$1 calories')
+      .replace(/(\d+)\s*g\b/gi, '$1 grams')
+      .replace(/(\d+)\s*kg\b/gi, '$1 kilograms')
+      .replace(/(\d+)\s*L\b/g, '$1 liters')
+      .replace(/(\d+)\s*yrs?\b/gi, '$1 years')
+      .replace(/(\d+)\s*%/g, '$1 percent')
+      .replace(/~/g, 'around ')
+      .replace(/&/g, ' and ')
+      .replace(/([a-zA-Z])\s*\/\s*([a-zA-Z])/g, '$1 or $2')
+      // Smooth out numbered list prefixes (e.g. "1. ", "2) ") so TTS doesn't pause after digits
+      .replace(/(^|\n)\s*\d+[.)]\s+/g, '$1')
+      // Turn dashes, colons, semicolons, and ellipses into gentle comma pauses
       .replace(/\.{2,}/g, ', ')
       .replace(/\s*[—–-]+\s*/g, ', ')
-      .replace(/:\s*/g, ', ')
+      .replace(/[;:]\s*/g, ', ')
       // Collapse repeated punctuation (e.g. "??", "!!") to a single mark
       .replace(/([.!?।])\s*[.!?।]+/g, '$1')
       // Turn newlines into clean natural pauses
@@ -281,8 +302,9 @@ window.SehatAssistant = (function () {
       if (hasAny(name, femaleHints)) score += 45;
       if (hasAny(name, maleHints)) score -= 35;
 
-      // Prefer natural/neural/Google voices
-      if (name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 25;
+      // Strongly prefer human-like neural/natural voices over standard local voices
+      if (name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 45;
+      if (name.indexOf('online') !== -1) score += 15;
       if (name.indexOf('google') !== -1) score += 20;
 
       return score;
@@ -298,7 +320,10 @@ window.SehatAssistant = (function () {
     if (!('speechSynthesis' in window)) return;
     speechSessionId += 1;
     var currentSession = speechSessionId;
-    window.speechSynthesis.cancel();
+    var wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    if (wasSpeaking) {
+      window.speechSynthesis.cancel();
+    }
 
     var clean = cleanTextForSpeech(text);
     if (!clean) {
@@ -306,10 +331,10 @@ window.SehatAssistant = (function () {
       return;
     }
 
-    // Keep normal replies as a single smooth utterance; only split very long text
-    var chunks = splitLongSpeech(clean, 600);
+    // Keep replies as a single smooth utterance; only split extremely long text
+    var chunks = splitLongSpeech(clean, 1200);
     var desiredLang = (opts && opts.lang) || 'en-IN';
-    var rate = (opts && opts.rate) || 0.94;
+    var rate = (opts && opts.rate) || 1.0;
     var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     var bestVoice = pickBestVoice(voices, desiredLang);
     var idx = 0;
@@ -325,34 +350,50 @@ window.SehatAssistant = (function () {
       var utter = new SpeechSynthesisUtterance(chunks[idx]);
       utter.lang = bestVoice && bestVoice.lang ? bestVoice.lang : desiredLang;
       utter.rate = rate;
-      utter.pitch = 1.03;
+      utter.pitch = 1.0;
       if (bestVoice) utter.voice = bestVoice;
 
       utter.onstart = function () {
         if (currentSession !== speechSessionId) return;
         if (!started) {
           started = true;
+          clearSpeechKeepAlive();
+          // Prevent Chrome from silently pausing mid-speech on longer replies
+          speechKeepAlive = setInterval(function () {
+            if (currentSession !== speechSessionId || !window.speechSynthesis.speaking) {
+              clearSpeechKeepAlive();
+              return;
+            }
+            window.speechSynthesis.resume();
+          }, 10000);
           if (opts && opts.onStart) opts.onStart();
         }
       };
       utter.onend = function () {
         if (currentSession !== speechSessionId) return;
         idx += 1;
+        if (idx >= chunks.length) clearSpeechKeepAlive();
         speakNext();
       };
       utter.onerror = function () {
         if (currentSession !== speechSessionId) return;
+        clearSpeechKeepAlive();
         if (opts && opts.onEnd) opts.onEnd();
       };
 
       window.speechSynthesis.speak(utter);
     }
 
-    setTimeout(speakNext, 40);
+    if (wasSpeaking) {
+      setTimeout(speakNext, 50);
+    } else {
+      speakNext();
+    }
   }
 
   function stopSpeaking() {
     speechSessionId += 1;
+    clearSpeechKeepAlive();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   }
 

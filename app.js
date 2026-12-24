@@ -699,7 +699,7 @@
     var chosenLang = hasDevanagari ? 'hi-IN' : ($('voiceLang').value || 'en-IN');
     window.SehatAssistant.speak(text, {
       lang: chosenLang,
-      rate: parseFloat($('ttsRate').value) || 0.92,
+      rate: parseFloat($('ttsRate').value) || 1.0,
       onStart: function () {
         stage.classList.add('speaking');
         $('coachStatus').textContent = 'Speaking…';
