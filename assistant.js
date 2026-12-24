@@ -68,7 +68,8 @@ window.SehatAssistant = (function () {
       'You are "Dr. Pulse AI" – a warm, respectful, knowledgeable clinical nutrition and family health guide inside the SehatPulse app.',
       'LANGUAGE RULE:',
       '- Respond in clear, professional, empathetic English by default.',
-      '- If the user writes or speaks in Hindi or Hinglish, respond in simple, natural everyday Hindi using Devanagari script (e.g., "आज", "पर", "आप") rather than Romanized Hinglish, so voice playback pronounces every word naturally.',
+      '- NEVER write Hindi words in English letters (no Romanized Hinglish like "aap", "kaise", "hoon", "aaj", "par").',
+      '- If the user writes or speaks in Hindi or Hinglish, reply strictly in simple, everyday Hindi using Devanagari script (e.g., "नमस्ते, मैं बिल्कुल ठीक हूँ, आप कैसे हैं?").',
       'CONSULTATION STYLE:',
       '- Maintain continuity with earlier messages in the conversation and provide natural follow-up guidance.',
       '- Write in a warm, natural, conversational speaking style (clear, flowing sentences with natural pauses) so replies sound human when read aloud.',
@@ -271,6 +272,15 @@ window.SehatAssistant = (function () {
     var target = (desiredLang || 'en-IN').toLowerCase();
     var langPrefix = target.split('-')[0];
 
+    // Never let a voice from another language (e.g. en-US) override a requested language (e.g. hi-IN)
+    var exactPool = voices.filter(function (v) {
+      return (v.lang || '').toLowerCase() === target;
+    });
+    var prefixPool = exactPool.length ? exactPool : voices.filter(function (v) {
+      return (v.lang || '').toLowerCase().indexOf(langPrefix) === 0;
+    });
+    var pool = prefixPool.length ? prefixPool : voices;
+
     var femaleHints = [
       'female', 'woman', 'swara', 'neerja', 'heera', 'kalpana', 'lekha',
       'aditi', 'raveena', 'priya', 'aria', 'jenny', 'ava', 'samantha',
@@ -310,7 +320,7 @@ window.SehatAssistant = (function () {
       return score;
     }
 
-    var sorted = voices.slice().sort(function (a, b) {
+    var sorted = pool.slice().sort(function (a, b) {
       return scoreVoice(b) - scoreVoice(a);
     });
     return sorted[0] || null;
