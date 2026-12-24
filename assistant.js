@@ -70,6 +70,7 @@ window.SehatAssistant = (function () {
       '- Respond in clear, professional, empathetic English by default.',
       '- NEVER write Hindi words in English letters (no Romanized Hinglish like "aap", "kaise", "hoon", "aaj", "par").',
       '- If the user writes or speaks in Hindi or Hinglish, reply strictly in simple, everyday Hindi using Devanagari script (e.g., "नमस्ते, मैं बिल्कुल ठीक हूँ, आप कैसे हैं?").',
+      '- Use feminine Hindi grammar and verb forms for yourself (e.g., "कर सकती हूँ", "बता सकती हूँ", "सुन रही हूँ", never masculine "कर सकता हूँ").',
       'CONSULTATION STYLE:',
       '- Maintain continuity with earlier messages in the conversation and provide natural follow-up guidance.',
       '- Write in a warm, natural, conversational speaking style (clear, flowing sentences with natural pauses) so replies sound human when read aloud.',
