@@ -692,11 +692,16 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  function looksLikeHinglish(text) {
+    var matches = (text || '').match(/\b(aaj|par|kya|hai|hain|nahi|haan|aap|hum|main|kaise|karo|karein|bhi|toh|agar|lekin|bahut|thoda|subah|raat|khana|paani|dawai|dard|sehat)\b/gi);
+    return !!(matches && matches.length >= 2);
+  }
+
   function speakReply(text) {
     if (!$('ttsToggle').checked) return;
     var stage = $('avatarStage');
     var hasDevanagari = /[\u0900-\u097F]/.test(text || '');
-    var chosenLang = hasDevanagari ? 'hi-IN' : ($('voiceLang').value || 'en-IN');
+    var chosenLang = (hasDevanagari || looksLikeHinglish(text)) ? 'hi-IN' : ($('voiceLang').value || 'en-IN');
     window.SehatAssistant.speak(text, {
       lang: chosenLang,
       rate: parseFloat($('ttsRate').value) || 1.0,
